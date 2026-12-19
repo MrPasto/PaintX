@@ -1,0 +1,15 @@
+# Результаты сборки
+bin/
+obj/
+
+# Файлы Visual Studio
+.vs/
+*.user
+*.suo
+*.cache
+
+# Файлы отладки
+*.pdb
+
+# NuGet
+packages/

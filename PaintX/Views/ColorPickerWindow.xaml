@@ -1,0 +1,53 @@
+﻿<Window x:Class="PaintX.Views.ColorPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Изменение палитры" Width="320" Height="340"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- превью -->
+            <RowDefinition Height="Auto"/>
+            <!-- поля RGB -->
+            <RowDefinition Height="*"/>
+            <!-- растягивается -->
+            <RowDefinition Height="Auto"/>
+            <!-- кнопки -->
+        </Grid.RowDefinitions>
+
+        <!-- Превью выбранного цвета -->
+        <Border x:Name="PreviewBorder" Grid.Row="0" Height="90"
+                BorderBrush="Black" BorderThickness="1" Background="Black"/>
+
+        <!-- Поля R / G / B -->
+        <Grid Grid.Row="1" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Красный:" VerticalAlignment="Center"/>
+            <TextBox   Grid.Row="0" Grid.Column="1" x:Name="RedTextBox" Margin="5,2"
+                       TextChanged="OnColorComponentChanged"/>
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Зелёный:" VerticalAlignment="Center"/>
+            <TextBox   Grid.Row="1" Grid.Column="1" x:Name="GreenTextBox" Margin="5,2"
+                       TextChanged="OnColorComponentChanged"/>
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Синий:" VerticalAlignment="Center"/>
+            <TextBox   Grid.Row="2" Grid.Column="1" x:Name="BlueTextBox" Margin="5,2"
+                       TextChanged="OnColorComponentChanged"/>
+        </Grid>
+
+        <!-- Кнопки -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center">
+            <Button Content="ОК" Width="80" Height="28" IsDefault="True" Click="OnOkClick"/>
+            <Button Content="Отмена" Width="80" Height="28" Margin="12,0,0,0" Click="OnCancelClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

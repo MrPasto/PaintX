@@ -1,0 +1,340 @@
+﻿<Window x:Class="PaintX.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:infra="clr-namespace:PaintX.Infrastructure"
+        Title="PaintX" Height="700" Width="1000"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <infra:ColorToBrushConverter x:Key="ColorToBrush"/>
+        <Style x:Key="RibbonTabButton" TargetType="RadioButton">
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3" Padding="10,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E8E8E8"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="White"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#0078D7"/>
+                                <Setter Property="Foreground" Value="#0078D7"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RibbonFileButton" TargetType="Button">
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="Background" Value="#FF78C4FF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="3" Padding="10,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#106EBE"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#005A9E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="#F3F3F3" Padding="6,4">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="FileButton" Style="{StaticResource RibbonFileButton}" Content="Файл" Click="OnFileMenuClick">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Создать" Click="OnNewFileClick" InputGestureText="Ctrl+N"/>
+                            <MenuItem Header="Открыть..." Click="OnOpenFileClick" InputGestureText="Ctrl+O"/>
+                            <Separator/>
+                            <MenuItem Header="Сохранить" Click="OnSaveFileClick" InputGestureText="Ctrl+S"/>
+                            <MenuItem Header="Сохранить как..." Click="OnSaveFileAsClick" InputGestureText="Ctrl+Shift+S"/>
+                            <Separator/>
+                            <MenuItem Header="О программе" Click="OnAboutClick"/>
+                            <Separator/>
+                            <MenuItem Header="Выход" Click="OnExitClick"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <RadioButton x:Name="HomeTab" Style="{StaticResource RibbonTabButton}" Content="Главная" GroupName="Tabs" IsChecked="True" Checked="OnHomeTabChecked" Margin="6,0,0,0"/>
+                <RadioButton x:Name="ViewTab" Style="{StaticResource RibbonTabButton}" Content="Вид" GroupName="Tabs" Checked="OnViewTabChecked" Margin="2,0,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBar.Style>
+                <Style TargetType="StatusBar">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowStatusBar}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StatusBar.Style>
+            <Button Content="➖" Width="30" Click="OnZoomOutClick" Margin="5,0"/>
+            <Slider x:Name="ZoomSlider" Width="150" Minimum="0" Maximum="10" Value="{Binding ZoomIndex}" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="5,0"/>
+            <Button Content="➕" Width="30" Click="OnZoomInClick" Margin="5,0"/>
+            <TextBlock Text="{Binding ZoomPercent}" VerticalAlignment="Center" Margin="5,0" FontWeight="SemiBold"/>
+            <Separator/>
+            <TextBlock Text="Готово к работе" Margin="10,0"/>
+            <Separator/>
+            <TextBlock Text="{Binding CurrentToolName, StringFormat=Инструмент: {0}}" Margin="10,0"/>
+            <Separator/>
+            <TextBlock Text="{Binding Thickness, StringFormat=Толщина: {0}}" Margin="10,0"/>
+            <Separator/>
+            <TextBlock Text="{Binding CanvasSize, StringFormat=Размер: {0}}" Margin="10,0"/>
+        </StatusBar>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0">
+                <!-- ПАНЕЛЬ ГЛАВНАЯ -->
+                <ToolBar Height="80">
+                    <ToolBar.Style>
+                        <Style TargetType="ToolBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedTab}" Value="Home">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ToolBar.Style>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <!-- Двухэтажная кнопка Вставить -->
+                        <StackPanel>
+                            <Button x:Name="PasteButton" Content="📋 Вставить" Width="80" Height="30"
+                Click="OnPasteClick" Margin="2" ToolTip="Вставить из буфера обмена"/>
+                            <ComboBox x:Name="PasteComboBox" Width="80" Height="28"
+                  Margin="2" SelectionChanged="OnPasteComboChanged">
+                                <ComboBoxItem Content="Вставить" IsSelected="True"/>
+                                <ComboBoxItem Content="Вставить из..." Tag="PasteFrom"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- Двухэтажная кнопка выделения -->
+                        <StackPanel>
+                            <Button x:Name="SelectionButton" Content="▭" Width="80" Height="30"
+                Click="OnSelectRectClick" Margin="2" ToolTip="Прямоугольное выделение"/>
+                            <ComboBox x:Name="SelectionComboBox" Width="80" Height="28"
+                  Margin="2" SelectionChanged="OnSelectionComboChanged">
+                                <ComboBoxItem Content="Выделить" IsSelected="True"/>
+                                <ComboBoxItem Content="Прямоугольная область" Tag="Rect"/>
+                                <ComboBoxItem Content="Выделить всё" Tag="All"/>
+                                <ComboBoxItem Content="Отменить выделение" Tag="Cancel"/>
+                                <ComboBoxItem Content="Удалить" Tag="Delete"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <Button x:Name="PencilButton" Content="✏️ Карандаш" Width="80" Height="60" Click="OnPencilClick" Margin="2"/>
+                        <Button x:Name="EraserButton" Content="🧹 Ластик" Width="80" Height="60" Click="OnEraserClick" Margin="2"/>
+                        <Button x:Name="FloodFillButton" Content="🪣 Заливка" Width="80" Height="60" Click="OnFloodFillClick" Margin="2"/>
+                        <Button x:Name="EyedropperButton" Content="💧 Пипетка" Width="80" Height="60" Click="OnEyedropperClick" Margin="2"/>
+                        <!-- Двухэтажная кнопка Кисти -->
+                        <StackPanel>
+                            <Button x:Name="BrushButton" Content="🖌️ Кисть" Width="80" Height="30"
+            Click="OnBrushClick" Margin="2" ToolTip="Кисть"/>
+                            <ComboBox x:Name="BrushComboBox" Width="80" Height="28"
+              Margin="2" SelectionChanged="OnBrushComboChanged">
+                                <ComboBoxItem Content="Кисть" IsSelected="True"/>
+                                <ComboBoxItem Content="Каллиграф. кисть 1" Tag="Calligraphy1"/>
+                                <ComboBoxItem Content="Каллиграф. кисть 2" Tag="Calligraphy2"/>
+                                <ComboBoxItem Content="Распылитель" Tag="Spray"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+                    <Separator/>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <Button Content="↩️ Отменить" Width="90" Height="60" Click="OnUndoClick" Margin="2" IsEnabled="{Binding CanUndo}"/>
+                        <Button Content="↪️ Повторить" Width="90" Height="60" Click="OnRedoClick" Margin="2" IsEnabled="{Binding CanRedo}"/>
+                    </StackPanel>
+                    <Separator/>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <TextBlock Text="Толщина:" VerticalAlignment="Center" Margin="5,0"/>
+                        <ComboBox x:Name="ThicknessComboBox" Width="60" ItemsSource="{Binding ThicknessOptions}" SelectedItem="{Binding Thickness}"/>
+                    </StackPanel>
+                    <Separator/>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <StackPanel>
+                            <TextBlock Text="Цвет 1" HorizontalAlignment="Center" FontSize="10"/>
+                            <Border x:Name="Color1Border" Width="40" Height="40" BorderBrush="Black" BorderThickness="2"
+                                    Background="{Binding Color1, Converter={StaticResource ColorToBrush}}" Margin="2"/>
+                        </StackPanel>
+                        <StackPanel Margin="5,0,0,0">
+                            <TextBlock Text="Цвет 2" HorizontalAlignment="Center" FontSize="10"/>
+                            <Border x:Name="Color2Border" Width="40" Height="40" BorderBrush="Black" BorderThickness="2"
+                                    Background="{Binding Color2, Converter={StaticResource ColorToBrush}}" Margin="2"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <Separator/>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <TextBlock Text="Цвета:" VerticalAlignment="Center" Margin="5,0"/>
+                        <StackPanel>
+                            <UniformGrid Rows="2" Columns="9">
+                                <Button Width="19" Height="19" Background="Black" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Black" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Gray" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Gray" Margin="1"/>
+                                <Button Width="19" Height="19" Background="DarkRed" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="DarkRed" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Red" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Red" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Orange" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Orange" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Yellow" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Yellow" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Green" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Green" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Cyan" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Cyan" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Blue" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Blue" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Purple" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Purple" Margin="1"/>
+                                <Button Width="19" Height="19" Background="White" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="White" Margin="1" BorderBrush="Gray" BorderThickness="1"/>
+                                <Button Width="19" Height="19" Background="LightGray" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="LightGray" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Brown" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Brown" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Pink" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Pink" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Gold" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Gold" Margin="1"/>
+                                <Button Width="19" Height="19" Background="LightGreen" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="LightGreen" Margin="1"/>
+                                <Button Width="19" Height="19" Background="LightBlue" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="LightBlue" Margin="1"/>
+                                <Button Width="19" Height="19" Background="Violet" Click="OnColorClick" MouseRightButtonDown="OnColorRightClick" Tag="Violet" Margin="1"/>
+                            </UniformGrid>
+                            <ItemsControl ItemsSource="{Binding RecentColors}" Margin="0,2,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" Columns="9"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Width="19" Height="19" Margin="1" BorderBrush="Gray" BorderThickness="1"
+                                                Background="{Binding}" Tag="{Binding}" Click="OnRecentColorClick" MouseRightButtonDown="OnRecentColorRightClick"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                    <Separator/>
+                    <Button Content="🎨 Изменить цвета" Width="120" Height="60" Click="OnChangeColorsClick" Margin="5"/>
+                    <Button Content="📐 Изменить размер" Width="130" Height="60" Click="OnResizeClick" Margin="5"/>
+                </ToolBar>
+
+                <!-- ПАНЕЛЬ ВИД -->
+                <ToolBar Height="80">
+                    <ToolBar.Style>
+                        <Style TargetType="ToolBar">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedTab}" Value="View">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ToolBar.Style>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <Button Content="🔍➕ Увеличить" Width="100" Height="60" Click="OnZoomInClick" Margin="2"/>
+                        <Button Content="🔍➖ Уменьшить" Width="100" Height="60" Click="OnZoomOutClick" Margin="2"/>
+                        <TextBlock Text="{Binding ZoomPercent}" VerticalAlignment="Center" Margin="8,0" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <Separator/>
+                    <StackPanel Orientation="Horizontal" Margin="5">
+                        <CheckBox Content="Строка состояния" IsChecked="{Binding ShowStatusBar}" VerticalAlignment="Center" Margin="5,0"/>
+                    </StackPanel>
+                </ToolBar>
+            </Grid>
+
+            <!-- ХОЛСТ -->
+            <ScrollViewer x:Name="CanvasScrollViewer" Grid.Row="1" Background="LightGray"
+              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+              PreviewMouseDown="OnWorkspaceMouseDown">
+                <Grid HorizontalAlignment="Left" VerticalAlignment="Top">
+
+                    <!-- Изображение холста -->
+                    <Image x:Name="DrawingImage"
+                           Source="{Binding CurrentImage}"
+                           MouseDown="OnCanvasMouseDown" MouseMove="OnCanvasMouseMove" MouseUp="OnCanvasMouseUp"
+                           Stretch="None" Cursor="Cross">
+                        <Image.LayoutTransform>
+                            <ScaleTransform ScaleX="{Binding ZoomFactor}" ScaleY="{Binding ZoomFactor}"/>
+                        </Image.LayoutTransform>
+                    </Image>
+
+                    <!-- Маркеры изменения РАЗМЕРА ХОЛСТА (прижаты к краям Grid) -->
+                    <Grid IsHitTestVisible="True">
+                        <Border Tag="BR" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE"
+                                MouseLeftButtonDown="OnResizeHandleMouseDown" MouseMove="OnResizeHandleMouseMove" MouseLeftButtonUp="OnResizeHandleMouseUp"/>
+                        <Border Tag="R" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="SizeWE"
+                                MouseLeftButtonDown="OnResizeHandleMouseDown" MouseMove="OnResizeHandleMouseMove" MouseLeftButtonUp="OnResizeHandleMouseUp"/>
+                        <Border Tag="B" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                                HorizontalAlignment="Center" VerticalAlignment="Bottom" Cursor="SizeNS"
+                                MouseLeftButtonDown="OnResizeHandleMouseDown" MouseMove="OnResizeHandleMouseMove" MouseLeftButtonUp="OnResizeHandleMouseUp"/>
+                    </Grid>
+
+                    <!-- Рамка выделения + призрак (не ловят мышь) -->
+                    <Canvas x:Name="SelectionOverlay"
+                            Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}"
+                            IsHitTestVisible="False">
+                        <Canvas.LayoutTransform>
+                            <ScaleTransform ScaleX="{Binding ZoomFactor}" ScaleY="{Binding ZoomFactor}"/>
+                        </Canvas.LayoutTransform>
+                        <Image x:Name="GhostImage" Visibility="Collapsed" Stretch="Fill" Opacity="0.85"/>
+                        <Rectangle x:Name="SelectionRect" Stroke="Black" StrokeThickness="1"
+                                   StrokeDashArray="4 2" Fill="Transparent" Visibility="Collapsed"/>
+                    </Canvas>
+
+                    <!-- Маркеры растяжения ВЫДЕЛЕНИЯ -->
+                    <Canvas x:Name="SelectionHandlesCanvas"
+        Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}"
+        IsHitTestVisible="True" Visibility="Collapsed">
+                        <Canvas.LayoutTransform>
+                            <ScaleTransform ScaleX="{Binding ZoomFactor}" ScaleY="{Binding ZoomFactor}"/>
+                        </Canvas.LayoutTransform>
+                        <Grid x:Name="SelectionHandles">
+                            <Border Tag="TL" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                            <Border Tag="TR" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                            <Border Tag="BL" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                            <Border Tag="BR" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                            <Border Tag="T" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Cursor="SizeNS"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                            <Border Tag="B" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" Cursor="SizeNS"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                            <Border Tag="L" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Left" VerticalAlignment="Center" Cursor="SizeWE"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                            <Border Tag="R" Width="9" Height="9" Background="White" BorderBrush="#0078D7" BorderThickness="1"
+                HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="SizeWE"
+                MouseLeftButtonDown="OnSelectionHandleMouseDown" MouseMove="OnSelectionHandleMouseMove" MouseLeftButtonUp="OnSelectionHandleMouseUp"/>
+                        </Grid>
+                    </Canvas>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>
