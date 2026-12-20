@@ -46,6 +46,7 @@ namespace PaintX.ViewModels
         private double _thickness;       // Толщина линии
         private string _currentToolName; // Название активного инструмента
         private readonly ObservableCollection<SolidColorBrush> _recentColors; // История цветов
+        public ObservableCollection<SolidColorBrush> RecentColors => _recentColors;
         private bool _canUndo, _canRedo; // Состояние кнопок Undo/Redo
         private bool _isDirty;           // Флаг несохранённых изменений
         private string _selectedTab = "Home"; // Активная вкладка (Home/View)
